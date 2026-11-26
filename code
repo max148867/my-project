@@ -1,0 +1,46 @@
+import telebot
+
+# Замени на токен, который выдаст @BotFather в Telegram
+TOKEN = 'ТВОЙ_ТОКЕН_ЗДЕСЬ'
+bot = telebot.TeleBot(TOKEN)
+
+# Абстрактная база данных в памяти: { user_id: {'habits': [], 'friends': []} }
+db = {}
+
+def get_user(user_id):
+    if user_id not in db:
+        db[user_id] = {'habits': [], 'friends': []}
+    return db[user_id]
+
+@bot.message_handler(commands=['start', 'help'])
+def send_welcome(message):
+    text = "Привет! Я трекер привычек.\nКоманды:\n/add [привычка]\n/habits\n/friend [ID_друга]"
+    bot.reply_to(message, text)
+
+@bot.message_handler(commands=['add'])
+def add_habit(message):
+    habit = message.text.replace('/add ', '').strip()
+    if habit and habit != '/add':
+        get_user(message.chat.id)['habits'].append(habit)
+        bot.reply_to(message, f"Привычка «{habit}» добавлена!")
+    else:
+        bot.reply_to(message, "Укажи привычку. Пример: /add Пить воду")
+
+@bot.message_handler(commands=['habits'])
+def list_habits(message):
+    habits = get_user(message.chat.id)['habits']
+    text = "Твои привычки:\n" + "\n".join(f"• {h}" for h in habits) if habits else "Пока пусто."
+    bot.reply_to(message, text)
+
+@bot.message_handler(commands=['friend'])
+def add_friend(message):
+    friend_id = message.text.replace('/friend ', '').strip()
+    if friend_id.isdigit():
+        get_user(message.chat.id)['friends'].append(int(friend_id))
+        bot.reply_to(message, f"Пользователь {friend_id} добавлен в друзья!")
+    else:
+        bot.reply_to(message, "Укажи числовой ID. Пример: /friend 123456789")
+
+if name == 'main':
+    print("Бот запущен...")
+    bot.polling(none_stop=True)
